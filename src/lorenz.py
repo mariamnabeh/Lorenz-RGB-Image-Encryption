@@ -76,3 +76,22 @@ def generate_lorenz(n, method, key, h):
         zs[i] = z
 
     return xs, ys, zs
+
+
+
+import numpy as np
+
+
+def lorenz_bytes(xs, ys, zs):
+
+    sf = 10**12
+
+    xl = (np.floor(np.abs(xs) * sf).astype(np.uint64) % 256)
+    yl = (np.floor(np.abs(ys) * sf).astype(np.uint64) % 256)
+    zl = (np.floor(np.abs(zs) * sf).astype(np.uint64) % 256)
+
+    return (
+        xl.astype(np.uint8),
+        yl.astype(np.uint8),
+        zl.astype(np.uint8)
+    )
