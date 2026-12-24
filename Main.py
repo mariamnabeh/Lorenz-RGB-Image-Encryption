@@ -111,3 +111,9 @@ rk4_error = np.mean(
 print("\nNumerical Accuracy Comparison:")
 print("Euler Error:", euler_error)
 print("RK4 Error:", rk4_error)
+height, width, channels = image_matrix.shape
+
+total_values = height * width * channels
+
+print("Total Pixels:", height * width)
+print("Total Color Values:", total_values)
