@@ -43,3 +43,36 @@ def lorenz_rk4(x, y, z, sigma, rho, beta, h):
     z_new = z + (h/6) * (k1z + 2*k2z + 2*k3z + k4z)
 
     return x_new, y_new, z_new
+
+
+
+import numpy as np
+
+
+def generate_lorenz(n, method, key, h):
+
+    sigma, rho, beta, x, y, z = key
+
+    xs = np.zeros(n)
+    ys = np.zeros(n)
+    zs = np.zeros(n)
+
+    if method == "euler":
+        step = lorenz_euler
+    elif method == "rk4":
+        step = lorenz_rk4
+    else:
+        raise ValueError("Unknown method")
+
+    for i in range(n):
+
+        x, y, z = step(
+            x, y, z,
+            sigma, rho, beta, h
+        )
+
+        xs[i] = x
+        ys[i] = y
+        zs[i] = z
+
+    return xs, ys, zs
