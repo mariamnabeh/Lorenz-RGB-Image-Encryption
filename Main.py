@@ -2,6 +2,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
+from src.substitution import encrypt_substitution
 from PIL import Image
 from src.lorenz import generate_lorenz, lorenz_bytes
 
@@ -117,3 +118,22 @@ total_values = height * width * channels
 
 print("Total Pixels:", height * width)
 print("Total Color Values:", total_values)
+
+
+# Substitution using RK4
+encrypted_matrix = encrypt_substitution(
+    image_matrix,
+    key,
+    h
+)
+
+# Save encrypted image
+encrypted_image = Image.fromarray(encrypted_matrix)
+
+encrypted_image.save("results/encrypted_rk4.png")
+
+print("\nSubstitution Results:")
+print("Encrypted Shape:", encrypted_matrix.shape)
+print("Encrypted Data Type:", encrypted_matrix.dtype)
+print("First Encrypted Pixel:", encrypted_matrix[0, 0])
+print("Encrypted Image Saved Successfully!")
