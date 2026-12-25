@@ -35,20 +35,6 @@ A Python-based RGB image encryption project using the Lorenz chaotic system, pix
 - Pillow
 - Matplotlib
 
-## Project Structure
-
-Lorenz-Image-Encryption/
-├── images/
-│   └── input.png
-├── src/
-│   ├── lorenz.py
-│   ├── substitution.py
-│   ├── decryption.py
-│   ├── permutation.py
-│   ├── encryption.py
-│   └── full_decryption.py
-├── results/
-└── Main.py
 
 ## Installation
 
