@@ -1,15 +1,21 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
+import os
 
-from src.substitution import encrypt_substitution
 from PIL import Image
 from src.lorenz import generate_lorenz, lorenz_bytes
+from src.substitution import encrypt_substitution
+from src.decryption import decrypt_substitution
 
 
 # Parameters
 key = (10, 28, 8/3, 1, 1, 1)
 h = 0.001
+
+
+# Create Results Folder
+os.makedirs("results", exist_ok=True)
 
 
 # Read RGB Image
@@ -112,11 +118,15 @@ rk4_error = np.mean(
 print("\nNumerical Accuracy Comparison:")
 print("Euler Error:", euler_error)
 print("RK4 Error:", rk4_error)
+
+
+# Image Size Information
 height, width, channels = image_matrix.shape
 
-total_values = height * width * channels
+total_pixels = height * width
+total_values = total_pixels * channels
 
-print("Total Pixels:", height * width)
+print("Total Pixels:", total_pixels)
 print("Total Color Values:", total_values)
 
 
@@ -127,13 +137,42 @@ encrypted_matrix = encrypt_substitution(
     h
 )
 
-# Save encrypted image
-encrypted_image = Image.fromarray(encrypted_matrix)
 
-encrypted_image.save("results/encrypted_rk4.png")
+# Save Encrypted Image
+Image.fromarray(encrypted_matrix).save(
+    "results/encrypted_rk4.png"
+)
 
 print("\nSubstitution Results:")
 print("Encrypted Shape:", encrypted_matrix.shape)
 print("Encrypted Data Type:", encrypted_matrix.dtype)
 print("First Encrypted Pixel:", encrypted_matrix[0, 0])
 print("Encrypted Image Saved Successfully!")
+
+
+# Decryption
+decrypted_matrix = decrypt_substitution(
+    encrypted_matrix,
+    key,
+    h
+)
+
+
+# Compare Original and Decrypted Images
+same_image = np.array_equal(
+    image_matrix,
+    decrypted_matrix
+)
+
+print("\nDecryption Results:")
+print("Decrypted Shape:", decrypted_matrix.shape)
+print("Decrypted Data Type:", decrypted_matrix.dtype)
+print("Images are identical:", same_image)
+
+
+# Save Decrypted Image
+Image.fromarray(decrypted_matrix).save(
+    "results/decrypted.png"
+)
+
+print("Decrypted Image Saved Successfully!")
