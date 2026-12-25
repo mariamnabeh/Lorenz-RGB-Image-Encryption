@@ -176,3 +176,54 @@ Image.fromarray(decrypted_matrix).save(
 )
 
 print("Decrypted Image Saved Successfully!")
+
+
+
+from src.permutation import (
+    generate_permutation,
+    apply_permutation,
+    reverse_permutation
+)
+
+
+# Generate Permutation
+permutation = generate_permutation(
+    total_pixels,
+    key,
+    h
+)
+
+# Apply Permutation to Original Image
+permuted_matrix = apply_permutation(
+    image_matrix,
+    permutation
+)
+
+# Save Permuted Image
+Image.fromarray(permuted_matrix).save(
+    "results/permuted.png"
+)
+
+print("\nPermutation Results:")
+print("Permuted Shape:", permuted_matrix.shape)
+print("First Permuted Pixel:", permuted_matrix[0, 0])
+
+
+# Reverse Permutation
+restored_matrix = reverse_permutation(
+    permuted_matrix,
+    permutation
+)
+
+# Compare Images
+permutation_test = np.array_equal(
+    image_matrix,
+    restored_matrix
+)
+
+print("\nPermutation Decryption Results:")
+print("Images are identical:", permutation_test)
+
+Image.fromarray(restored_matrix).save(
+    "results/permutation_restored.png"
+)

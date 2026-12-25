@@ -6,7 +6,7 @@ from src.lorenz import generate_lorenz
 
 def generate_permutation(total_pixels, key, h):
 
-    # Each Lorenz iteration generates 3 values
+    # Calculate the required number of Lorenz iterations
     n_steps = (total_pixels + 2) // 3
 
     # Generate Lorenz sequences using RK4
@@ -17,23 +17,17 @@ def generate_permutation(total_pixels, key, h):
         h
     )
 
-    # Extract fractional parts
-    x_fraction = x - np.floor(x)
-    y_fraction = y - np.floor(y)
-    z_fraction = z - np.floor(z)
+    # Combine the three Lorenz sequences
+    chaotic_values = np.concatenate((x, y, z))
 
-    # Combine the three sequences
-    chaotic_values = np.concatenate((
-        x_fraction,
-        y_fraction,
-        z_fraction
-    ))
-
-    # Keep exactly the required number of values
+    # Select exactly one value for each pixel
     chaotic_values = chaotic_values[:total_pixels]
 
-    # Sort values and get their original indices
-    permutation = np.argsort(chaotic_values, kind="stable")
+    # Sort values and obtain their original indices
+    permutation = np.argsort(
+        chaotic_values,
+        kind="stable"
+    )
 
     return permutation
 
@@ -42,10 +36,8 @@ def apply_permutation(image, permutation):
 
     height, width, channels = image.shape
 
-    # Flatten image into RGB pixels
     pixels = image.reshape(-1, 3)
 
-    # Rearrange pixel positions
     permuted_pixels = pixels[permutation]
 
     return permuted_pixels.reshape(
@@ -57,13 +49,10 @@ def reverse_permutation(permuted_image, permutation):
 
     height, width, channels = permuted_image.shape
 
-    # Flatten permuted image
     permuted_pixels = permuted_image.reshape(-1, 3)
 
-    # Create space for original pixel order
     original_pixels = np.zeros_like(permuted_pixels)
 
-    # Restore original positions
     original_pixels[permutation] = permuted_pixels
 
     return original_pixels.reshape(
