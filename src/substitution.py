@@ -4,37 +4,11 @@ import numpy as np
 from src.lorenz import generate_lorenz, lorenz_bytes
 
 
-def apply_mux(R, G, B):
-
-    selection = (
-        ((R & 1) << 2) |
-        ((G & 1) << 1) |
-        (B & 1)
-    )
-
-    mux_table = {
-        0: (B, R, G),
-        1: (G, B, R),
-        2: (R, G, B),
-        3: (B, R, G),
-        4: (G, B, R),
-        5: (R, B, G),
-        6: (B, G, R),
-        7: (G, R, B)
-    }
-
-    return mux_table[selection]
-
-
 def encrypt_substitution(image, key, h):
 
     height, width, channels = image.shape
-
     total_pixels = height * width
 
-    encrypted_image = np.zeros_like(image)
-
-    # Generate Lorenz sequences using RK4 only
     x, y, z = generate_lorenz(
         total_pixels,
         "rk4",
@@ -42,46 +16,49 @@ def encrypt_substitution(image, key, h):
         h
     )
 
-    # Convert Lorenz values into bytes
-    x_bytes, y_bytes, z_bytes = lorenz_bytes(
-        x, y, z
-    )
+    x_bytes, y_bytes, z_bytes = lorenz_bytes(x, y, z)
 
-    # Flatten image into a sequence of RGB pixels
-    original_pixels = image.reshape(-1, 3)
-    encrypted_pixels = encrypted_image.reshape(-1, 3)
+    pixels = image.reshape(-1, 3).astype(np.int64)
 
-    # Initial feedback value
-    previous_encrypted = np.array(
-        [0, 0, 0],
-        dtype=np.uint8
-    )
+    forward = np.zeros_like(pixels)
+    encrypted = np.zeros_like(pixels)
 
-    # Substitution process
     for i in range(total_pixels):
 
-        R, G, B = map(int, original_pixels[i])
-
-        # Multiplex previous encrypted pixel
-        mux_R, mux_G, mux_B = apply_mux(
-            int(previous_encrypted[0]),
-            int(previous_encrypted[1]),
-            int(previous_encrypted[2])
+        previous = (
+            forward[i - 1, 2] if i > 0 else 0
         )
 
-        # XOR current pixel with Lorenz bytes and feedback
-        encrypted_R = R ^ int(x_bytes[i]) ^ mux_R
-        encrypted_G = G ^ int(y_bytes[i]) ^ mux_G
-        encrypted_B = B ^ int(z_bytes[i]) ^ mux_B
+        forward[i, 0] = (
+            pixels[i, 0] + int(x_bytes[i]) + previous
+        ) % 256
 
-        # Store encrypted pixel
-        encrypted_pixels[i] = [
-            encrypted_R,
-            encrypted_G,
-            encrypted_B
-        ]
+        forward[i, 1] = (
+            pixels[i, 1] + int(y_bytes[i]) + forward[i, 0]
+        ) % 256
 
-        # Delay: save current encrypted pixel
-        previous_encrypted = encrypted_pixels[i].copy()
+        forward[i, 2] = (
+            pixels[i, 2] + int(z_bytes[i]) + forward[i, 1]
+        ) % 256
 
-    return encrypted_image
+    for i in range(total_pixels - 1, -1, -1):
+
+        next_R = encrypted[i + 1, 1] if i < total_pixels - 1 else 0
+        next_G = encrypted[i + 1, 2] if i < total_pixels - 1 else 0
+        next_B = encrypted[i + 1, 0] if i < total_pixels - 1 else 0
+
+        encrypted[i, 0] = (
+            forward[i, 0] + int(x_bytes[i]) + next_R
+        ) % 256
+
+        encrypted[i, 1] = (
+            forward[i, 1] + int(y_bytes[i]) + next_G
+        ) % 256
+
+        encrypted[i, 2] = (
+            forward[i, 2] + int(z_bytes[i]) + next_B
+        ) % 256
+
+    return encrypted.astype(np.uint8).reshape(
+        height, width, 3
+    )

@@ -11,6 +11,15 @@ from src.decryption import decrypt_substitution
 from src.encryption import encrypt_image
 from src.full_decryption import decrypt_image
 
+from src.permutation import apply_permutation
+import time
+
+from src.encryption import encrypt_image
+from src.full_decryption import decrypt_image
+
+
+
+
 # Parameters
 key = (10, 28, 8/3, 1, 1, 1)
 h = 0.001
@@ -273,3 +282,385 @@ Image.fromarray(decrypted_matrix).save(
 )
 
 print("Final Decrypted Image Saved Successfully!")
+
+
+
+# Histogram Analysis
+
+original = image_matrix
+permuted = apply_permutation(
+    image_matrix,
+    permutation
+)
+encrypted = encrypted_matrix
+
+fig, axes = plt.subplots(3, 1, figsize=(12, 12))
+
+titles = [
+    "Original Image Histogram",
+    "Permuted Image Histogram",
+    "Encrypted Image Histogram"
+]
+
+images = [
+    original,
+    permuted,
+    encrypted
+]
+
+colors = ["red", "green", "blue"]
+
+for ax, img, title in zip(axes, images, titles):
+
+    for channel, color in enumerate(colors):
+
+        histogram = np.histogram(
+            img[:, :, channel],
+            bins=256,
+            range=(0, 256)
+        )[0]
+
+        ax.plot(
+            histogram,
+            color=color,
+            label=color
+        )
+
+    ax.set_title(title)
+    ax.set_xlabel("Pixel Intensity")
+    ax.set_ylabel("Frequency")
+    ax.legend()
+
+plt.tight_layout()
+plt.savefig("results/histogram_analysis.png")
+plt.show()
+
+
+
+
+# Histogram Numerical Analysis
+
+images = {
+    "Original": original,
+    "Permuted": permuted,
+    "Encrypted": encrypted
+}
+
+for name, img in images.items():
+
+    print(f"\n{name} Histogram Analysis:")
+
+    for channel, color in enumerate(["Red", "Green", "Blue"]):
+
+        histogram = np.histogram(
+            img[:, :, channel],
+            bins=256,
+            range=(0, 256)
+        )[0]
+
+        print(
+            color,
+            "Minimum Frequency:", histogram.min(),
+            "Maximum Frequency:", histogram.max(),
+            "Mean Frequency:", histogram.mean()
+        )
+
+
+# Entropy Analysis
+
+def calculate_entropy(channel):
+
+    histogram = np.histogram(
+        channel,
+        bins=256,
+        range=(0, 256)
+    )[0]
+
+    probabilities = histogram / channel.size
+
+    probabilities = probabilities[
+        probabilities > 0
+    ]
+
+    entropy = -np.sum(
+        probabilities * np.log2(probabilities)
+    )
+
+    return entropy
+
+
+images = {
+    "Original": original,
+    "Permuted": permuted,
+    "Encrypted": encrypted
+}
+
+print("\nEntropy Analysis:")
+
+for name, img in images.items():
+
+    print(f"\n{name} Image:")
+
+    for i, color in enumerate(["Red", "Green", "Blue"]):
+
+        entropy = calculate_entropy(img[:, :, i])
+
+        print(color, "Entropy:", entropy)
+
+    total_entropy = np.mean([
+        calculate_entropy(img[:, :, i])
+        for i in range(3)
+    ])
+
+    print("Average Entropy:", total_entropy)
+
+
+# 1. Correlation Analysis
+
+def calculate_correlation(img):
+
+    results = {}
+
+    for i, color in enumerate(["Red", "Green", "Blue"]):
+
+        channel = img[:, :, i].astype(np.float64)
+
+        horizontal_1 = channel[:, :-1].flatten()
+        horizontal_2 = channel[:, 1:].flatten()
+
+        vertical_1 = channel[:-1, :].flatten()
+        vertical_2 = channel[1:, :].flatten()
+
+        diagonal_1 = channel[:-1, :-1].flatten()
+        diagonal_2 = channel[1:, 1:].flatten()
+
+        results[color] = {
+            "Horizontal": np.corrcoef(
+                horizontal_1, horizontal_2
+            )[0, 1],
+
+            "Vertical": np.corrcoef(
+                vertical_1, vertical_2
+            )[0, 1],
+
+            "Diagonal": np.corrcoef(
+                diagonal_1, diagonal_2
+            )[0, 1]
+        }
+
+    return results
+
+
+print("\nCorrelation Analysis:")
+
+for name, img in {
+    "Original": original,
+    "Encrypted": encrypted
+}.items():
+
+    print(f"\n{name} Image:")
+
+    correlations = calculate_correlation(img)
+
+    for color, values in correlations.items():
+
+        print(color, values)
+
+
+# 2. NPCR and UACI
+
+def calculate_npcr(img1, img2):
+
+    return np.mean(img1 != img2) * 100
+
+
+def calculate_uaci(img1, img2):
+
+    difference = np.abs(
+        img1.astype(np.int16) -
+        img2.astype(np.int16)
+    )
+
+    return np.mean(difference) / 255 * 100
+
+
+# Change one pixel in the original image
+modified_image = image_matrix.copy()
+
+row = image_matrix.shape[0] // 2
+col = image_matrix.shape[1] // 2
+
+modified_image[row, col, 0] = (
+    int(modified_image[row, col, 0]) + 1
+) % 256
+
+
+# Encrypt modified image using the same key
+modified_encrypted, _ = encrypt_image(
+    modified_image,
+    key,
+    h
+)
+
+print("\nNPCR and UACI Analysis:")
+
+print(
+    "NPCR:",
+    calculate_npcr(encrypted, modified_encrypted),
+    "%"
+)
+
+print(
+    "UACI:",
+    calculate_uaci(encrypted, modified_encrypted),
+    "%"
+)
+
+
+# 3. Key Sensitivity Analysis
+
+modified_key = (
+    key[0],
+    key[1],
+    key[2],
+    key[3] + 1e-10,
+    key[4],
+    key[5]
+)
+
+key_encrypted, _ = encrypt_image(
+    image_matrix,
+    modified_key,
+    h
+)
+
+print("\nKey Sensitivity Analysis:")
+
+print(
+    "NPCR:",
+    calculate_npcr(encrypted, key_encrypted),
+    "%"
+)
+
+print(
+    "UACI:",
+    calculate_uaci(encrypted, key_encrypted),
+    "%"
+)
+
+
+# 4. Execution Time
+
+start = time.perf_counter()
+
+timed_encrypted, _ = encrypt_image(
+    image_matrix,
+    key,
+    h
+)
+
+encryption_time = time.perf_counter() - start
+
+
+start = time.perf_counter()
+
+timed_decrypted = decrypt_image(
+    timed_encrypted,
+    key,
+    h
+)
+
+decryption_time = time.perf_counter() - start
+
+
+print("\nExecution Time:")
+
+print("Encryption Time:", encryption_time, "seconds")
+print("Decryption Time:", decryption_time, "seconds")
+
+print(
+    "Successful Recovery:",
+    np.array_equal(image_matrix, timed_decrypted)
+)
+
+
+# Plaintext Sensitivity - Different Positions
+
+test_positions = [
+    (0, 0),
+    (100, 100),
+    (256, 256),
+    (511, 511)
+]
+
+print("\nPlaintext Sensitivity Tests:")
+
+for row, col in test_positions:
+
+    modified_image = image_matrix.copy()
+
+    modified_image[row, col, 0] = (
+        int(modified_image[row, col, 0]) + 1
+    ) % 256
+
+    modified_encrypted, _ = encrypt_image(
+        modified_image,
+        key,
+        h
+    )
+
+    print(
+        f"Position ({row}, {col})",
+        "NPCR:",
+        calculate_npcr(encrypted, modified_encrypted),
+        "UACI:",
+        calculate_uaci(encrypted, modified_encrypted)
+    )
+
+# Plaintext Sensitivity - Different Positions
+
+test_positions = [
+    (0, 0),
+    (100, 100),
+    (256, 256),
+    (511, 511)
+]
+
+print("\nPlaintext Sensitivity Tests:")
+
+for row, col in test_positions:
+
+    modified_image = image_matrix.copy()
+
+    modified_image[row, col, 0] = (
+        int(modified_image[row, col, 0]) + 1
+    ) % 256
+
+    modified_encrypted, _ = encrypt_image(
+        modified_image,
+        key,
+        h
+    )
+
+    print(f"\nPosition ({row}, {col})")
+
+    print(
+        "Overall NPCR:",
+        calculate_npcr(encrypted, modified_encrypted)
+    )
+
+    print(
+        "Overall UACI:",
+        calculate_uaci(encrypted, modified_encrypted)
+    )
+
+    for i, color in enumerate(["Red", "Green", "Blue"]):
+
+        print(
+            color,
+            "UACI:",
+            calculate_uaci(
+                encrypted[:, :, i],
+                modified_encrypted[:, :, i]
+            )
+        )
