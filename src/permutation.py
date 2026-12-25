@@ -6,10 +6,8 @@ from src.lorenz import generate_lorenz
 
 def generate_permutation(total_pixels, key, h):
 
-    # Calculate the required number of Lorenz iterations
     n_steps = (total_pixels + 2) // 3
 
-    # Generate Lorenz sequences using RK4
     x, y, z = generate_lorenz(
         n_steps,
         "rk4",
@@ -17,13 +15,18 @@ def generate_permutation(total_pixels, key, h):
         h
     )
 
-    # Combine the three Lorenz sequences
-    chaotic_values = np.concatenate((x, y, z))
+    x_fraction = x - np.floor(x)
+    y_fraction = y - np.floor(y)
+    z_fraction = z - np.floor(z)
 
-    # Select exactly one value for each pixel
+    chaotic_values = np.concatenate((
+        x_fraction,
+        y_fraction,
+        z_fraction
+    ))
+
     chaotic_values = chaotic_values[:total_pixels]
 
-    # Sort values and obtain their original indices
     permutation = np.argsort(
         chaotic_values,
         kind="stable"

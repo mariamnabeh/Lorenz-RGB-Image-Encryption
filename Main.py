@@ -8,6 +8,8 @@ from src.lorenz import generate_lorenz, lorenz_bytes
 from src.substitution import encrypt_substitution
 from src.decryption import decrypt_substitution
 
+from src.encryption import encrypt_image
+from src.full_decryption import decrypt_image
 
 # Parameters
 key = (10, 28, 8/3, 1, 1, 1)
@@ -227,3 +229,47 @@ print("Images are identical:", permutation_test)
 Image.fromarray(restored_matrix).save(
     "results/permutation_restored.png"
 )
+
+
+
+# Complete Encryption: Permutation + Substitution
+
+encrypted_matrix, permutation = encrypt_image(
+    image_matrix,
+    key,
+    h
+)
+
+Image.fromarray(encrypted_matrix).save(
+    "results/final_encrypted.png"
+)
+
+print("\nComplete Encryption Results:")
+print("Encrypted Shape:", encrypted_matrix.shape)
+print("Encrypted Data Type:", encrypted_matrix.dtype)
+print("First Encrypted Pixel:", encrypted_matrix[0, 0])
+print("Final Encrypted Image Saved Successfully!")
+
+
+# Complete Decryption
+
+decrypted_matrix = decrypt_image(
+    encrypted_matrix,
+    key,
+    h
+)
+
+same_image = np.array_equal(
+    image_matrix,
+    decrypted_matrix
+)
+
+print("\nComplete Decryption Results:")
+print("Decrypted Shape:", decrypted_matrix.shape)
+print("Images are identical:", same_image)
+
+Image.fromarray(decrypted_matrix).save(
+    "results/final_decrypted.png"
+)
+
+print("Final Decrypted Image Saved Successfully!")
